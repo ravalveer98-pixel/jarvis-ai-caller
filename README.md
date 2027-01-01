@@ -2,6 +2,11 @@
 
 Multilingual AI phone calling assistant powered by **Google Gemini** (with optional OpenAI fallback) that supports **Hindi (हिन्दी)**, **Gujarati (ગુજરાતી)**, and **English**.
 
+## Download Android App (APK)
+- **Direct APK Download:** [JarvisAI.apk](https://github.com/ravalveer98-pixel/jarvis-ai-caller/raw/main/releases/JarvisAI.apk)
+- Install on your Android phone (allow "Install unknown apps" if asked).
+- Open **Settings**, paste your **Gemini API key**, and tap **Save Settings**.
+
 ## What it does
 1. **Answers incoming calls** via Plivo (India) or Twilio (International) and talks live over bidirectional WebSockets using Gemini Live API.
 2. **Urgent call escalation:** Detects emergencies in English, Hindi, or Gujarati and automatically places an outbound alert call to your personal number with a spoken summary.
