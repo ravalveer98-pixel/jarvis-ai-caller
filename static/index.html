@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis AI Call Assistant</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #182342;
+      --border: #26345c;
+      --text: #eef2ff;
+      --muted: #93a3c7;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --danger: #f43f5e;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      justify-content: space-between; margin-bottom: 18px;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .orb {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: conic-gradient(from 180deg, var(--accent), var(--accent-2), var(--accent));
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .sub { font-size: 0.85rem; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .badge.ok { border-color: rgba(34,197,94,.45); color: #86efac; }
+    .badge.warn { border-color: rgba(245,158,11,.45); color: #fcd34d; }
+    .grid {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px;
+    }
+    .card {
+      background: rgba(18, 26, 48, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+    .span-6 { grid-column: span 6; }
+    .span-12 { grid-column: span 12; }
+    @media (max-width: 900px) { .span-6 { grid-column: span 12; } }
+    h2 { font-size: 1rem; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; font-size: 0.9rem; font-family: inherit;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      border: 0; border-radius: 8px; padding: 9px 14px;
+      font-size: 0.86rem; font-weight: 600; cursor: pointer;
+      color: var(--text); background: var(--panel-2); border: 1px solid var(--border);
+    }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: 0; color: #06101f; }
+    button.danger { background: rgba(244,63,94,.2); border-color: rgba(244,63,94,.5); color: #fda4af; }
+    button.small { padding: 5px 9px; font-size: 0.76rem; }
+    .chat {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; height: 220px; overflow-y: auto; margin-top: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg { padding: 8px 10px; border-radius: 10px; max-width: 88%; font-size: 0.88rem; line-height: 1.4; }
+    .msg.jarvis { background: #1e2d56; align-self: flex-start; border-left: 3px solid var(--accent); }
+    .msg.caller { background: #22303f; align-self: flex-end; border-right: 3px solid var(--ok); }
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+    .item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-size: 0.84rem;
+    }
+    .item.urgent { border-color: rgba(244,63,94,.6); }
+    .meta { color: var(--muted); font-size: 0.76rem; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 8px; }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; font-size: 0.75rem; overflow-x: auto; color: #c7d2fe; margin-top: 10px;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; color: #bae6fd; }
+    .empty { color: var(--muted); font-size: 0.84rem; padding: 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="orb"></div>
+        <div>
+          <h1>Jarvis AI Call Assistant</h1>
+          <div class="sub">Gemini-powered calling agent • Hindi (हिन्दी) • Gujarati (ગુજરાતી) • English</div>
+        </div>
+      </div>
+      <div class="badges" id="statusBadges"></div>
+    </header>
+
+    <div class="grid">
+      <!-- Outbound "Call Anyone" Panel -->
+      <section class="card span-6">
+        <h2>Call Anyone (Speak My Words) <span class="badge">Outbound</span></h2>
+        <div class="row">
+          <div>
+            <label>Phone Number (E.164)</label>
+            <input id="outNumber" placeholder="+919876543210" value="+919876543210" />
+          </div>
+          <div>
+            <label>Recipient Name</label>
+            <input id="outName" placeholder="Rahul / Office / Mom" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Language</label>
+            <select id="outLang">
+              <option value="hi">Hindi (हिन्दी)</option>
+              <option value="gu">Gujarati (ગુજરાતી)</option>
+              <option value="en">English</option>
+              <option value="auto">Auto</option>
+            </select>
+          </div>
+          <div>
+            <label>Call Mode</label>
+            <select id="outMode">
+              <option value="speak_message">Speak my exact words</option>
+              <option value="ai_conversation">Live Gemini conversation</option>
+            </select>
+          </div>
+        </div>
+        <label>What should Jarvis say?</label>
+        <textarea id="outMessage" placeholder="नमस्ते राहुल, मैं कल सुबह 11 बजे मीटिंग के लिए कॉल कर रहा हूँ।"></textarea>
+        <div class="btns">
+          <button class="primary" onclick="placeOutboundCall()">Call Now</button>
+          <button class="small" onclick="fillOutboundPreset('hi')">Hindi Preset</button>
+          <button class="small" onclick="fillOutboundPreset('gu')">Gujarati Preset</button>
+        </div>
+        <div id="outboundResult"></div>
+      </section>
+
+      <!-- Live Inbound Simulator -->
+      <section class="card span-6">
+        <h2>Live Call Simulator <span class="badge" id="simCallState">Idle</span></h2>
+        <div class="row">
+          <div>
+            <label>Caller Number</label>
+            <input id="simNumber" value="+919876500001" />
+          </div>
+          <div>
+            <label>Language</label>
+            <select id="simLang">
+              <option value="auto">Auto (HI / GU / EN)</option>
+              <option value="hi">Hindi (हिन्दी)</option>
+              <option value="gu">Gujarati (ગુજરાતી)</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="primary" onclick="startSimCall()">Start Call</button>
+          <button class="danger" onclick="endSimCall()">End &amp; Run Post-Call Work</button>
+          <button class="small" onclick="quickMsg('Urgent server down emergency, please call me immediately!')">Test Urgent</button>
+          <button class="small" onclick="quickMsg('नमस्ते, कल मीटिंग के लिए मुझे ईमेल भेजना बहुत ज़रूरी है।')">Test Hindi</button>
+          <button class="small" onclick="quickMsg('નમસ્તે, કાલે મીટિંગ માટે તાત્કાલિક કોલ કરજો અને ઈમેઈલ મોકલજો.')">Test Gujarati</button>
+        </div>
+        <div class="chat" id="simChat"><div class="empty">Click "Start Call" to test Jarvis answering, talking, urgency alerts, and post-call tasks.</div></div>
+        <div class="row" style="grid-template-columns: 1fr auto; margin-top: 8px;">
+          <input id="simInput" placeholder="Type or use Mic..." onkeydown="if(event.key==='Enter') sendSimMsg()" />
+          <div style="display:flex; gap:6px;">
+            <button onclick="sendSimMsg()">Send</button>
+            <button onclick="startMic()" title="Browser Speech Recognition">Mic</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Urgent Escalations -->
+      <section class="card span-6">
+        <h2>Urgent Call Alerts <span class="badge" id="escCount">0</span></h2>
+        <div class="list" id="escList"><div class="empty">No urgent escalations yet.</div></div>
+      </section>
+
+      <!-- Post-Call Tasks -->
+      <section class="card span-6">
+        <h2>Post-Call Work &amp; Tasks <span class="badge" id="taskCount">0</span></h2>
+        <div class="list" id="taskList"><div class="empty">No tasks yet. End a call to extract action items automatically.</div></div>
+      </section>
+
+      <!-- Call History -->
+      <section class="card span-12">
+        <h2>Recent Calls &amp; Transcripts <button class="small" onclick="refreshAll()">Refresh</button></h2>
+        <div class="list" id="callList"><div class="empty">No calls logged yet.</div></div>
+      </section>
+
+      <!-- Webhooks -->
+      <section class="card span-12">
+        <h2>Telephony Webhook Endpoints</h2>
+        <div id="endpoints" class="mono"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let activeCallId = null;
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function speakText(text, lang) {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang === 'hi' ? 'hi-IN' : lang === 'gu' ? 'gu-IN' : 'en-IN';
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+
+    function startMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Speech recognition is not supported in this browser.');
+      const rec = new SR();
+      const sel = document.getElementById('simLang').value;
+      rec.lang = sel === 'hi' ? 'hi-IN' : sel === 'gu' ? 'gu-IN' : 'en-IN';
+      rec.onresult = e => {
+        document.getElementById('simInput').value = e.results[0][0].transcript;
+        sendSimMsg();
+      };
+      rec.start();
+    }
+
+    function fillOutboundPreset(lang) {
+      document.getElementById('outLang').value = lang;
+      if (lang === 'hi') {
+        document.getElementById('outMessage').value = 'नमस्ते, मैं जार्विस बोल रहा हूँ। कल सुबह 11 बजे मीटिंग है, कृपया समय पर जुड़ें।';
+      } else {
+        document.getElementById('outMessage').value = 'નમસ્તે, હું જાર્વિસ બોલું છું. કાલે સવારે 11 વાગ્યે મીટિંગ છે, કૃપા કરીને સમયસર જોડાજો.';
+      }
+    }
+
+    async function placeOutboundCall() {
+      const payload = {
+        to_number: document.getElementById('outNumber').value.trim(),
+        recipient_name: document.getElementById('outName').value.trim(),
+        language: document.getElementById('outLang').value,
+        mode: document.getElementById('outMode').value,
+        message: document.getElementById('outMessage').value.trim(),
+      };
+      if (!payload.to_number || !payload.message) return alert('Enter phone number and message.');
+      const res = await fetch('/api/calls/outbound', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById('outboundResult').innerHTML = `
+        <div class="meta">Status: <b>${esc(data.status)}</b> • Call ID: <span class="mono">${esc(data.call?.id)}</span></div>
+        <pre>${esc(data.xml_preview || JSON.stringify(data, null, 2))}</pre>
+      `;
+      speakText(payload.message, payload.language);
+      refreshAll();
+    }
+
+    async function startSimCall() {
+      const res = await fetch('/api/simulator/start', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          caller_number: document.getElementById('simNumber').value.trim(),
+          caller_name: 'Caller',
+          language: document.getElementById('simLang').value
+        })
+      });
+      const data = await res.json();
+      activeCallId = data.call.id;
+      document.getElementById('simCallState').textContent = 'Active: ' + activeCallId;
+      document.getElementById('simChat').innerHTML = `<div class="msg jarvis"><b>Jarvis:</b> ${esc(data.greeting)}</div>`;
+      speakText(data.greeting, document.getElementById('simLang').value);
+      refreshAll();
+    }
+
+    async function quickMsg(text) {
+      if (!activeCallId) await startSimCall();
+      document.getElementById('simInput').value = text;
+      await sendSimMsg();
+    }
+
+    async function sendSimMsg() {
+      if (!activeCallId) await startSimCall();
+      const input = document.getElementById('simInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      const chat = document.getElementById('simChat');
+      chat.innerHTML += `<div class="msg caller"><b>Caller:</b> ${esc(text)}</div>`;
+      const res = await fetch(`/api/simulator/${activeCallId}/message`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ text, language: document.getElementById('simLang').value })
+      });
+      const data = await res.json();
+      chat.innerHTML += `<div class="msg jarvis"><b>Jarvis (${esc(data.detected_language)}):</b> ${esc(data.reply)}${data.urgent ? '<br><span style="color:#fda4af">🚨 Urgent alert triggered!</span>' : ''}</div>`;
+      chat.scrollTop = chat.scrollHeight;
+      speakText(data.reply, data.detected_language);
+      refreshAll();
+    }
+
+    async function endSimCall() {
+      if (!activeCallId) return;
+      const res = await fetch(`/api/simulator/${activeCallId}/end`, {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ run_tasks: true })
+      });
+      const data = await res.json();
+      document.getElementById('simChat').innerHTML += `<div class="msg jarvis"><b>Post-Call Summary:</b> ${esc(data.analysis.summary)} (${data.tasks.length} task(s) created)</div>`;
+      document.getElementById('simCallState').textContent = 'Completed';
+      activeCallId = null;
+      refreshAll();
+    }
+
+    async function toggleTask(id, nextStatus) {
+      await fetch(`/api/tasks/${id}`, {
+        method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status: nextStatus })
+      });
+      refreshAll();
+    }
+
+    async function refreshAll() {
+      const [health, calls, escs, tasks] = await Promise.all([
+        fetch('/api/health').then(r => r.json()),
+        fetch('/api/calls').then(r => r.json()),
+        fetch('/api/escalations').then(r => r.json()),
+        fetch('/api/tasks').then(r => r.json()),
+      ]);
+
+      document.getElementById('statusBadges').innerHTML = `
+        <span class="badge ${health.provider === 'simulator' ? 'warn' : 'ok'}">Telephony: ${esc(health.provider)}</span>
+        <span class="badge ${health.gemini_configured ? 'ok' : 'warn'}">AI: ${esc(health.active_ai)}</span>
+        <span class="badge ok">Languages: HI / GU / EN</span>
+      `;
+
+      document.getElementById('endpoints').innerHTML =
+        `Incoming Call: ${esc(health.endpoints.incoming_call)}<br>` +
+        `Outbound Answer: ${esc(health.endpoints.outbound_answer)}<br>` +
+        `Call Status: ${esc(health.endpoints.call_status)}<br>` +
+        `Media Stream WS: ${esc(health.endpoints.media_stream)}/{call_id}`;
+
+      document.getElementById('escCount').textContent = escs.length;
+      document.getElementById('escList').innerHTML = escs.length ? escs.map(e => `
+        <div class="item urgent">
+          <b>[${esc(e.urgency.toUpperCase())}] Calling ${esc(e.owner_number)}</b> — ${esc(e.status)}
+          <div>${esc(e.reason)}</div>
+          <div class="meta">Caller: ${esc(e.caller_number)} • ${esc(e.summary)}</div>
+        </div>
+      `).join('') : '<div class="empty">No urgent escalations yet.</div>';
+
+      document.getElementById('taskCount').textContent = tasks.length;
+      document.getElementById('taskList').innerHTML = tasks.length ? tasks.map(t => `
+        <div class="item">
+          <b>[${esc(t.category)}] ${esc(t.title)}</b> — <span class="badge ${t.status === 'completed' || t.status === 'dispatched' ? 'ok' : 'warn'}">${esc(t.status)}</span>
+          <div>${esc(t.details)}</div>
+          <div class="meta">${esc(t.execution_log)}
+            ${t.status === 'pending' ? `<button class="small" onclick="toggleTask('${esc(t.id)}','completed')">Mark Done</button>` : ''}
+          </div>
+        </div>
+      `).join('') : '<div class="empty">No tasks yet.</div>';
+
+      document.getElementById('callList').innerHTML = calls.length ? calls.map(c => `
+        <div class="item">
+          <b>${esc(c.direction.toUpperCase())}</b> ${esc(c.caller_name || '')} (${esc(c.caller_number)}) • Lang: ${esc(c.language)} • Urgency: ${esc(c.urgency)} • Status: ${esc(c.status)}
+          <div class="meta">${esc(c.summary || c.script_message || 'In progress...')}</div>
+        </div>
+      `).join('') : '<div class="empty">No calls logged yet.</div>';
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

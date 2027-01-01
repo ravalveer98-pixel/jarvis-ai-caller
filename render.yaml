@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: jarvis-ai-caller
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: TELEPHONY_PROVIDER
+        value: plivo
+      - key: DEFAULT_LANGUAGE
+        value: auto
+      - key: OWNER_NAME
+        value: Boss
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OWNER_PHONE_NUMBER
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: PLIVO_AUTH_ID
+        sync: false
+      - key: PLIVO_AUTH_TOKEN
+        sync: false
+      - key: PLIVO_FROM_NUMBER
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
